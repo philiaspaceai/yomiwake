@@ -38,7 +38,7 @@ bahan/latih  →  alat/bahan.py  →  Latih kisi  →  Contoh  →  Latih latih 
 - Mengubah ciri di `Pemilih`, `Model.laci`, `Huruf.jenis`, daftar `Kamus.GOLONGAN`, atau `Kamus.sidik` membuat model yang ada tidak berlaku lagi. Harus dilatih ulang.
 - Mengubah `Kisi` atau kamus membuat kisi latih basi. Hapus `kerja/latih/*.bin` sebelum melatih.
 - Kata dikenali dari tulisan + bacaan (`Kamus.sidik`). Jangan menyimpan nomor halaman di model, bahan, atau soal, karena nomornya berubah di tiap edisi kamus.
-- Latihan memakai empat utas tanpa kunci, jadi hasilnya sedikit berbeda tiap kali. Selisih di bawah setengah persen belum tentu berarti.
+- Latihan memakai empat utas tanpa kunci, jadi hasilnya sedikit berbeda tiap kali. Melatih ulang dari bahan yang sama persis pernah memberi manga 93,6%, obrolan 94,2%, dan bacaan 89,1% di soal kunci (model resminya 94,0%, 96,7%, dan 89,4%). Selisih sekecil itu belum tentu berarti; bandingkan juga soal latihan, yang jumlahnya lebih banyak.
 - Soal `kunci` hanya untuk nilai akhir, tidak untuk memilih setelan, dan tidak boleh masuk bahan latih. Soal kunci sekarang sudah dibuka; versi baru butuh yang baru (`ujian/README.md`).
 - Teks takarir (OPUS), OpenMantra, dan KWDLC tidak boleh ditaruh di repo, juga di contoh atau uji. Simpan sidiknya saja. OpenMantra dan KWDLC juga tidak boleh dipakai melatih.
 - Baris bertanda `belum` di `uji/` adalah kekurangan yang sudah diketahui. Uji gagal kalau ternyata sudah bisa, supaya tandanya dihapus.

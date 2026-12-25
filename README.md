@@ -75,6 +75,8 @@ YOMIWAKE_MODEL=kerja/baru.bin ./yomiwake nilai latihan
 | `alat/` | Perakit kamus, penyiap bahan, dan penilai |
 | `arsip/` | Catatan kerja pembuatan bahan |
 
+Hasil latih ulang tidak persis sama tiap kali. Selisih beberapa kalimat di satu jenis soal itu wajar.
+
 Nomor versi naik tiap kali model dilatih ulang dan lulus ujian baru.
 
 ## Lisensi
