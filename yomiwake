@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Satu perintah untuk semuanya. Lihat README.md.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+KERJA=${YOMIWAKE_KERJA:-$PWD/kerja}
+MODEL=${YOMIWAKE_MODEL:-$PWD/model/yomiwake.bin}
+
+jalan() { java "${JVM:--Xmx3g}" -Dyomiwake.mesin="$KERJA/mesin/libyomiwake.so" -cp "$KERJA/kelas" "$@"; }
+
+rakit() {
+  if [ ! -e "$KERJA/mesin/build.ninja" ]; then
+    [ -e mesin/hoshidicts/external/zstd/lib ] || git submodule update --init --recursive --depth 1
+    cmake -S mesin -B "$KERJA/mesin" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER="${CC:-gcc-14}" -DCMAKE_CXX_COMPILER="${CXX:-g++-14}"
+  fi
+  cmake --build "$KERJA/mesin" --target yomiwake impor
+  mkdir -p "$KERJA/kelas"
+  javac -encoding UTF-8 -Xlint:all -Werror -d "$KERJA/kelas" java/yomiwake/*.java
+}
+
+siap() {
+  [ -e "$KERJA/mesin/libyomiwake.so" ] && [ -e "$KERJA/kelas/yomiwake/Yomiwake.class" ] || rakit
+  [ -e "$KERJA/kamus/info.json" ] || python3 alat/kamus.py "$KERJA" "$KERJA/mesin/impor"
+}
+
+jawab() { # <bagian>
+  jalan yomiwake.Yomiwake "$KERJA/kamus" "$MODEL" jawab "$KERJA/ujian/$1.tsv" "$KERJA/ujian/jawab-$1.tsv"
+  jalan yomiwake.Yomiwake "$KERJA/kamus" "$MODEL" jawab "$KERJA/ujian/$1-umum.tsv" "$KERJA/ujian/jawab-$1-umum.tsv" mentah
+}
+
+perintah=${1:-bantuan}
+shift || true
+case $perintah in
+  siapkan)
+    rakit
+    python3 alat/kamus.py "$KERJA" "$KERJA/mesin/impor"
+    ;;
+  rakit)
+    rakit
+    ;;
+  baca)
+    siap
+    if [ $# -gt 0 ]; then printf '%s\n' "$@"; else cat; fi | jalan yomiwake.Yomiwake "$KERJA/kamus" "$MODEL" baca
+    ;;
+  uji)
+    siap
+    mkdir -p "$KERJA/uji"
+    python3 alat/uji.py siapkan "$KERJA"
+    jalan yomiwake.Yomiwake "$KERJA/kamus" "$MODEL" jawab "$KERJA/uji/bentuk.tsv" "$KERJA/uji/jawab.tsv"
+    python3 alat/uji.py periksa "$KERJA"
+    python3 alat/nilai.py siapkan "$KERJA" lokal
+    jawab lokal
+    python3 alat/nilai.py batas "$KERJA" lokal
+    ;;
+  nilai)
+    bagian=${1:-latihan}
+    siap
+    [ -e "$KERJA/ujian/$bagian.tsv" ] || python3 alat/nilai.py siapkan "$KERJA"
+    jawab "$bagian"
+    python3 alat/nilai.py nilai "$KERJA" "$bagian" "${2:-0}"
+    ;;
+  latih)
+    keluar=${1:-$KERJA/model-baru.bin}
+    siap
+    python3 alat/bahan.py "$KERJA"
+    for b in "$KERJA"/latih/*.tsv; do
+      [ -e "$b.bin" ] || JVM=-Xmx8g jalan yomiwake.Latih kisi "$KERJA/kamus" "$b" "$b.bin"
+    done
+    JVM=-Xmx11g jalan yomiwake.Latih latih "$KERJA/kamus" "$keluar" "${2:-7}" "$KERJA"/latih/*.tsv
+    ;;
+  *)
+    cat <<'B'
+./yomiwake siapkan                      rakit programnya dan ambil kamus terbaru
+./yomiwake rakit                        rakit ulang programnya saja, setelah kodenya diubah
+./yomiwake baca [kalimat...]            potong kalimat dan tampilkan kata kamusnya
+./yomiwake uji                          uji otomatis (yang juga dijalankan GitHub Actions)
+./yomiwake nilai [latihan|kunci] [n]    nilai lengkap, tampilkan n kesalahan pertama
+./yomiwake latih [keluaran] [putaran]   latih ulang dari bahan/latih
+Model lain dipakai lewat YOMIWAKE_MODEL=<berkas>, folder kerja lewat YOMIWAKE_KERJA=<folder>.
+B
+    ;;
+esac
